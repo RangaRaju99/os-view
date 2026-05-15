@@ -5,18 +5,31 @@ export const STATES = {
   READY: 'READY',
   RUNNING: 'RUNNING',
   WAITING: 'WAITING',
+  BLOCKED: 'BLOCKED',
   TERMINATED: 'TERMINATED',
 };
 
 const INITIAL_PROCESSES = [
-  { id: 1024, name: 'Chrome.exe', priority: 3, memory: 512, state: STATES.READY, threads: 3, progress: 0 },
-  { id: 2048, name: 'VSCode.exe', priority: 5, memory: 1024, state: STATES.READY, threads: 5, progress: 0 },
-  { id: 4096, name: 'Spotify.exe', priority: 2, memory: 256, state: STATES.READY, threads: 2, progress: 0 },
+  { 
+    id: 1024, name: 'Chrome.exe', priority: 3, memory: 512, state: STATES.READY, progress: 0,
+    threads: [
+      { id: 101, name: 'Main', state: STATES.READY, progress: 0 },
+      { id: 102, name: 'Renderer', state: STATES.READY, progress: 0 },
+      { id: 103, name: 'GPU', state: STATES.READY, progress: 0 }
+    ]
+  },
+  { 
+    id: 2048, name: 'VSCode.exe', priority: 5, memory: 1024, state: STATES.READY, progress: 0,
+    threads: [
+      { id: 201, name: 'Main', state: STATES.READY, progress: 0 },
+      { id: 202, name: 'LSP', state: STATES.READY, progress: 0 }
+    ]
+  },
 ];
 
 export const useOSStore = create((set, get) => ({
   processes: INITIAL_PROCESSES,
-  runningProcessId: null,
+  cores: Array(8).fill(null).map((_, i) => ({ id: i, threadId: null, processId: null, load: 0 })),
   schedulerAlgo: 'rr',
   timeQuantum: 2000,
   isPaused: false,
@@ -24,28 +37,33 @@ export const useOSStore = create((set, get) => ({
   systemTime: 0,
   contextSwitchCount: 0,
   cpuUsage: 0,
-  ramUsage: 1792,
-  logs: ["System initialized...", "Scheduler ready."],
+  ramUsage: 1536,
+  logs: ["Multicore Kernel initialized...", "8 Cores detected.", "Scheduler ready."],
 
   // Actions
   addProcess: (name, priority) => {
     const id = Math.floor(Math.random() * 9000) + 1000;
+    const threadCount = Math.floor(Math.random() * 3) + 1;
     const newProcess = {
       id,
       name,
       priority,
       memory: Math.floor(Math.random() * 400) + 100,
       state: STATES.NEW,
-      threads: Math.floor(Math.random() * 4) + 1,
       progress: 0,
+      threads: Array(threadCount).fill(null).map((_, i) => ({
+        id: id + i + 1,
+        name: i === 0 ? 'Main' : `Worker-${i}`,
+        state: STATES.READY,
+        progress: 0
+      }))
     };
 
     set((state) => ({
       processes: [...state.processes, newProcess],
-      logs: [`New process ${name} (PID: ${id}) created.`, ...state.logs.slice(0, 50)],
+      logs: [`Spawned ${name} (PID: ${id}) with ${threadCount} threads.`, ...state.logs.slice(0, 50)],
     }));
 
-    // Simulate creation flow
     setTimeout(() => {
       set((state) => ({
         processes: state.processes.map(p => p.id === id ? { ...p, state: STATES.READY } : p),
@@ -55,9 +73,9 @@ export const useOSStore = create((set, get) => ({
 
   killProcess: (id) => {
     set((state) => ({
-      processes: state.processes.map(p => p.id === id ? { ...p, state: STATES.TERMINATED } : p),
-      runningProcessId: state.runningProcessId === id ? null : state.runningProcessId,
-      logs: [`Process PID: ${id} killed.`, ...state.logs.slice(0, 50)],
+      processes: state.processes.map(p => p.id === id ? { ...p, state: STATES.TERMINATED, threads: p.threads.map(t => ({...t, state: STATES.TERMINATED})) } : p),
+      cores: state.cores.map(c => c.processId === id ? { ...c, threadId: null, processId: null } : c),
+      logs: [`SIGKILL sent to PID: ${id}.`, ...state.logs.slice(0, 50)],
     }));
   },
 
@@ -66,69 +84,84 @@ export const useOSStore = create((set, get) => ({
   togglePause: () => set((state) => ({ isPaused: !state.isPaused })),
 
   updateSimulation: (deltaTime) => {
-    const { isPaused, processes, runningProcessId, schedulerAlgo, timeQuantum, simSpeed } = get();
+    const { isPaused, processes, cores, schedulerAlgo, timeQuantum, simSpeed } = get();
     if (isPaused) return;
 
     let nextProcesses = [...processes];
-    let nextRunningId = runningProcessId;
+    let nextCores = [...cores];
     let nextCSCount = get().contextSwitchCount;
+    const speedAdjustedDelta = deltaTime * simSpeed;
 
-    // Filter active processes
-    const activeProcesses = nextProcesses.filter(p => p.state !== STATES.TERMINATED);
-    const readyQueue = activeProcesses.filter(p => p.state === STATES.READY);
-
-    // Execution logic
-    if (nextRunningId) {
-      const runningIdx = nextProcesses.findIndex(p => p.id === nextRunningId);
-      if (runningIdx !== -1) {
-        const p = nextProcesses[runningIdx];
-        const step = (deltaTime / 100) * simSpeed;
-        const nextProgress = Math.min(100, p.progress + step);
-        
-        nextProcesses[runningIdx] = { ...p, progress: nextProgress };
-
-        if (nextProgress >= 100) {
-          nextProcesses[runningIdx].state = STATES.TERMINATED;
-          nextRunningId = null;
-        } else if (schedulerAlgo === 'rr' && (get().systemTime % timeQuantum < deltaTime)) {
-          // Time slicing for RR (simplified check)
-          nextProcesses[runningIdx].state = STATES.READY;
-          nextRunningId = null;
-          nextCSCount++;
+    // 1. Execute threads on cores
+    nextCores = nextCores.map(core => {
+      if (core.threadId) {
+        const pIdx = nextProcesses.findIndex(p => p.id === core.processId);
+        if (pIdx !== -1) {
+          const tIdx = nextProcesses[pIdx].threads.findIndex(t => t.id === core.threadId);
+          if (tIdx !== -1) {
+            const thread = nextProcesses[pIdx].threads[tIdx];
+            const step = (speedAdjustedDelta / 50);
+            const nextProgress = Math.min(100, thread.progress + step);
+            
+            nextProcesses[pIdx].threads[tIdx] = { ...thread, progress: nextProgress, state: STATES.RUNNING };
+            
+            // Check for termination or quantum expiration
+            if (nextProgress >= 100) {
+              nextProcesses[pIdx].threads[tIdx].state = STATES.TERMINATED;
+              return { ...core, threadId: null, processId: null };
+            }
+            
+            // Round Robin Quantum Check
+            if (schedulerAlgo === 'rr' && (get().systemTime % timeQuantum < speedAdjustedDelta)) {
+              nextProcesses[pIdx].threads[tIdx].state = STATES.READY;
+              nextCSCount++;
+              return { ...core, threadId: null, processId: null };
+            }
+          }
         }
       }
+      return core;
+    });
+
+    // 2. Schedule threads to idle cores
+    const allThreads = nextProcesses.flatMap(p => p.threads.map(t => ({ ...t, processId: p.id, priority: p.priority })));
+    const readyThreads = allThreads.filter(t => t.state === STATES.READY);
+
+    if (schedulerAlgo === 'priority') {
+      readyThreads.sort((a, b) => b.priority - a.priority);
+    } else if (schedulerAlgo === 'sjf') {
+      readyThreads.sort((a, b) => a.progress - b.progress);
     }
 
-    // Scheduling logic
-    if (!nextRunningId && readyQueue.length > 0) {
-      let selected;
-      if (schedulerAlgo === 'fcfs' || schedulerAlgo === 'rr') {
-        selected = readyQueue[0];
-      } else if (schedulerAlgo === 'priority') {
-        selected = [...readyQueue].sort((a, b) => b.priority - a.priority)[0];
-      } else if (schedulerAlgo === 'sjf') {
-        selected = [...readyQueue].sort((a, b) => a.progress - b.progress)[0];
-      }
-
-      if (selected) {
-        nextRunningId = selected.id;
-        const idx = nextProcesses.findIndex(p => p.id === selected.id);
-        nextProcesses[idx].state = STATES.RUNNING;
+    nextCores = nextCores.map(core => {
+      if (!core.threadId && readyThreads.length > 0) {
+        const selected = readyThreads.shift();
+        const pIdx = nextProcesses.findIndex(p => p.id === selected.processId);
+        const tIdx = nextProcesses[pIdx].threads.findIndex(t => t.id === selected.id);
+        
+        nextProcesses[pIdx].threads[tIdx].state = STATES.RUNNING;
         nextCSCount++;
+        return { ...core, threadId: selected.id, processId: selected.processId };
       }
-    }
+      return core;
+    });
 
-    // Update system stats
-    const cpu = nextRunningId ? Math.floor(Math.random() * 20) + 80 : Math.floor(Math.random() * 5);
-    const ram = nextProcesses.filter(p => p.state !== STATES.TERMINATED).reduce((acc, p) => acc + p.memory, 0);
+    // 3. Update overall process state based on threads
+    nextProcesses = nextProcesses.map(p => {
+      const activeThreads = p.threads.filter(t => t.state !== STATES.TERMINATED);
+      if (activeThreads.length === 0 && p.state !== STATES.NEW) {
+        return { ...p, state: STATES.TERMINATED };
+      }
+      return p;
+    });
 
     set({
       processes: nextProcesses,
-      runningProcessId: nextRunningId,
+      cores: nextCores,
       contextSwitchCount: nextCSCount,
-      systemTime: get().systemTime + deltaTime * simSpeed,
-      cpuUsage: cpu,
-      ramUsage: ram,
+      systemTime: get().systemTime + speedAdjustedDelta,
+      cpuUsage: nextCores.filter(c => c.threadId).length * 12.5, // 1/8th per core
+      ramUsage: nextProcesses.filter(p => p.state !== STATES.TERMINATED).reduce((acc, p) => acc + p.memory, 0),
     });
   },
 }));
