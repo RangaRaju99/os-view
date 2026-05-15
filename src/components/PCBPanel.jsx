@@ -2,6 +2,7 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { X, Shield, Cpu, HardDrive, Database, Hash, List, Info } from 'lucide-react';
 import { useOSStore, STATES } from '../store/osStore';
+import { AppIcon } from './AppLogos';
 
 const PCBPanel = ({ pid, onClose }) => {
    const { processes } = useOSStore();
@@ -35,7 +36,10 @@ const PCBPanel = ({ pid, onClose }) => {
             <div className="w-80 border-r border-white/10 p-8 space-y-8 bg-black/40 flex flex-col">
                <header className="space-y-1">
                   <div className="text-[10px] font-black text-accent-cyan tracking-[0.3em] uppercase">Kernel Object</div>
-                  <h2 className="text-3xl font-black tracking-tighter uppercase leading-none">{p.name}</h2>
+                  <h2 className="text-3xl font-black tracking-tighter uppercase leading-none flex items-center gap-4">
+                     <AppIcon name={p.name} size={32} />
+                     {p.name}
+                  </h2>
                </header>
 
                <div className="space-y-6 flex-1">

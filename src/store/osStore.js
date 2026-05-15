@@ -95,8 +95,10 @@ export const useOSStore = create((set, get) => ({
 
   addProcess: (name, priority) => {
     const id = Math.floor(Math.random() * 9000) + 1000;
+    const apps = ['chrome.exe', 'Code.exe', 'Spotify.exe', 'java.exe'];
+    const appName = name === 'NewProc.exe' || !name ? apps[Math.floor(Math.random() * apps.length)] : name;
     const newProcess = {
-      id, name, priority,
+      id, name: appName, priority,
       memory: Math.floor(Math.random() * 400) + 100,
       state: STATES.NEW,
       progress: 0,

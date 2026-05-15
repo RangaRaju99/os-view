@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useOSStore, STATES } from '../store/osStore';
+import { AppIcon } from './AppLogos';
 import { Activity, Trash2, ExternalLink, ChevronDown, ChevronRight, Hash, Database } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -39,6 +40,8 @@ const ProcessItem = ({ process, onSelect }) => {
         >
           {isExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
         </button>
+        
+        <AppIcon name={process.name} size={18} />
         
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
