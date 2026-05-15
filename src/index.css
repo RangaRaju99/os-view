@@ -1,0 +1,76 @@
+@import "tailwindcss";
+
+@theme {
+  --color-background: #05060a;
+  --color-accent-cyan: #00f2ff;
+  --color-accent-purple: #7000ff;
+  --color-accent-green: #00ff88;
+  --color-accent-red: #ff3366;
+  --color-accent-yellow: #ffbb00;
+}
+
+:root {
+  --bg-dark: #05060a;
+  --accent-cyan: #00f2ff;
+  --accent-purple: #7000ff;
+  --text-main: #e6edf3;
+  --glass-border: rgba(255, 255, 255, 0.1);
+}
+
+body {
+  @apply bg-background text-white antialiased overflow-hidden;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+@layer components {
+  .glass {
+    @apply bg-gray-900/70 backdrop-blur-xl border border-white/10 shadow-2xl;
+  }
+
+  .glass-card {
+    @apply bg-white/5 backdrop-blur-md border border-white/10 rounded-2xl p-4 transition-all duration-300 hover:bg-white/10 hover:border-accent-cyan/30;
+  }
+
+  .btn-neon {
+    @apply relative px-6 py-2 rounded-lg font-semibold transition-all duration-300
+           bg-white/5 border border-white/10 hover:border-accent-cyan hover:shadow-[0_0_15px_rgba(0,242,255,0.3)]
+           active:scale-95;
+  }
+
+  .btn-neon-primary {
+    @apply bg-gradient-to-r from-accent-cyan to-accent-purple border-none text-black hover:shadow-[0_0_20px_rgba(112,0,255,0.4)] hover:scale-105;
+  }
+
+  .stat-label {
+    @apply text-xs text-gray-400 uppercase tracking-wider;
+  }
+
+  .stat-value {
+    @apply text-lg font-bold font-mono text-accent-cyan;
+    text-shadow: 0 0 10px rgba(0, 242, 255, 0.5);
+  }
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  @apply bg-white/10 rounded-full hover:bg-white/20;
+}
+
+/* Animations */
+@keyframes scanline {
+  0% { transform: translateY(-100%); }
+  100% { transform: translateY(100%); }
+}
+
+.scanline {
+  @apply absolute inset-0 pointer-events-none;
+  opacity: 0.03;
+  background: linear-gradient(to bottom, transparent, var(--color-accent-cyan), transparent);
+  animation: scanline 8s linear infinite;
+}
