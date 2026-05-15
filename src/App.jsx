@@ -5,7 +5,7 @@ import {
   Play, Pause, RotateCcw, Plus, Activity, Cpu, 
   Layers, Info, Terminal as TerminalIcon,
   X, ChevronRight, Settings, Sparkles, Zap, Hash,
-  Monitor, Bell, HardDrive, MousePointer
+  Monitor, Bell, HardDrive, MousePointer, Power, Database
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -16,13 +16,15 @@ import TaskManager from './components/TaskManager';
 import ArchitectureMap from './components/ArchitectureMap';
 import ExecutionTimeline from './components/ExecutionTimeline';
 import InterruptOverlay from './components/InterruptOverlay';
+import PipelineVisualizer from './components/PipelineVisualizer';
+import MemoryVisualizer from './components/MemoryVisualizer';
 
 
 
 function App() {
   useSimulationLoop();
   const { 
-    processes, isPaused, togglePause, tick,
+    processes, isPaused, togglePause, tick, killAll,
     addProcess, systemTime, schedulerAlgo, setAlgo,
     simSpeed, setSimSpeed, logs, contextSwitchCount, 
     cpuUsage, interruptCount, ioWaitCount, triggerInterrupt
@@ -97,7 +99,9 @@ function App() {
            {[
              { id: 'dashboard', label: 'Monitor', icon: Activity },
              { id: 'architecture', label: 'Topology', icon: Monitor },
-             { id: 'timeline', label: 'Timeline', icon: Layers }
+             { id: 'timeline', label: 'Timeline', icon: Layers },
+             { id: 'pipeline', label: 'Pipeline', icon: Cpu },
+             { id: 'memory', label: 'Memory', icon: Database }
            ].map(view => (
              <button
                key={view.id}
@@ -136,8 +140,16 @@ function App() {
             <button
               onClick={() => window.location.reload()}
               className="btn-neon p-2.5 flex items-center justify-center"
+              title="Reset System"
             >
               <RotateCcw size={14} />
+            </button>
+            <button
+              onClick={killAll}
+              className="btn-neon p-2.5 flex items-center justify-center text-accent-red hover:bg-accent-red/20"
+              title="Stop System (SIGKILL All)"
+            >
+              <Power size={14} />
             </button>
           </div>
         </section>
@@ -280,6 +292,28 @@ function App() {
                 className="h-full"
               >
                 <ExecutionTimeline />
+              </motion.div>
+            )}
+            {activeView === 'pipeline' && (
+              <motion.div 
+                key="pipeline"
+                initial={{ opacity: 0, scale: 0.9 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 1.1 }}
+                className="h-full"
+              >
+                <PipelineVisualizer />
+              </motion.div>
+            )}
+            {activeView === 'memory' && (
+              <motion.div 
+                key="memory"
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: 20 }}
+                className="h-full"
+              >
+                <MemoryVisualizer />
               </motion.div>
             )}
           </AnimatePresence>

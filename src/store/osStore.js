@@ -51,10 +51,23 @@ export const useOSStore = create((set, get) => ({
   ioWaitCount: 0,
   cpuUsage: 0,
   ramUsage: 1536,
+  cacheHitRatio: 94.2,
+  tlbMissCount: 0,
+  pageFaults: 0,
   history: [],
   logs: ["Kernel v4.0.0 (Multicore) Initialized.", "Hardware Abstraction Layer active.", "Ready for instruction execution."],
 
   // Actions
+  killAll: () => set((state) => ({
+    processes: state.processes.map(p => ({ 
+      ...p, 
+      state: STATES.TERMINATED, 
+      threads: p.threads.map(t => ({...t, state: STATES.TERMINATED})) 
+    })),
+    cores: state.cores.map(c => ({ ...c, threadId: null, processId: null })),
+    logs: [`SIGKILL sent to ALL processes. System halted.`, ...state.logs.slice(0, 50)],
+  })),
+
   toggleStepMode: () => set(state => ({ isStepMode: !state.isStepMode })),
   
   tick: () => {
