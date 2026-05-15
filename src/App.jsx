@@ -5,7 +5,7 @@ import {
   Play, Pause, RotateCcw, Plus, Activity, Cpu, 
   Layers, Info, Terminal as TerminalIcon,
   X, ChevronRight, Settings, Sparkles, Zap, Hash,
-  Monitor, Bell, HardDrive, MousePointer, Power, Database, Lock
+  Monitor, Bell, HardDrive, MousePointer, Power, Database, Lock, Server
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -20,6 +20,8 @@ import PipelineVisualizer from './components/PipelineVisualizer';
 import MemoryVisualizer from './components/MemoryVisualizer';
 import ConcurrencyVisualizer from './components/ConcurrencyVisualizer';
 import JvmMappingVisualizer from './components/JvmMappingVisualizer';
+import JvmMemoryVisualizer from './components/JvmMemoryVisualizer';
+import ThreadPoolVisualizer from './components/ThreadPoolVisualizer';
 
 
 
@@ -105,7 +107,9 @@ function App() {
              { id: 'pipeline', label: 'Pipeline', icon: Cpu },
              { id: 'memory', label: 'Memory', icon: Database },
              { id: 'concurrency', label: 'Locks', icon: Lock },
-             { id: 'jvm', label: 'JVM', icon: Hash }
+             { id: 'jvm', label: 'JVM Thread Map', icon: Hash },
+             { id: 'jvmmemory', label: 'JVM Memory', icon: Database },
+             { id: 'threadpool', label: 'Executors', icon: Server }
            ].map(view => (
              <button
                key={view.id}
@@ -340,6 +344,28 @@ function App() {
                 className="h-full"
               >
                 <JvmMappingVisualizer />
+              </motion.div>
+            )}
+            {activeView === 'jvmmemory' && (
+              <motion.div 
+                key="jvmmemory"
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -20 }}
+                className="h-full"
+              >
+                <JvmMemoryVisualizer />
+              </motion.div>
+            )}
+            {activeView === 'threadpool' && (
+              <motion.div 
+                key="threadpool"
+                initial={{ opacity: 0, x: 20 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -20 }}
+                className="h-full"
+              >
+                <ThreadPoolVisualizer />
               </motion.div>
             )}
           </AnimatePresence>
