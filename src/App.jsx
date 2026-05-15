@@ -5,7 +5,7 @@ import {
   Play, Pause, RotateCcw, Plus, Activity, Cpu, 
   Layers, Info, Terminal as TerminalIcon,
   X, ChevronRight, Settings, Sparkles, Zap, Hash,
-  Monitor, Bell, HardDrive, MousePointer, Power, Database
+  Monitor, Bell, HardDrive, MousePointer, Power, Database, Lock
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -18,6 +18,8 @@ import ExecutionTimeline from './components/ExecutionTimeline';
 import InterruptOverlay from './components/InterruptOverlay';
 import PipelineVisualizer from './components/PipelineVisualizer';
 import MemoryVisualizer from './components/MemoryVisualizer';
+import ConcurrencyVisualizer from './components/ConcurrencyVisualizer';
+import JvmMappingVisualizer from './components/JvmMappingVisualizer';
 
 
 
@@ -101,7 +103,9 @@ function App() {
              { id: 'architecture', label: 'Topology', icon: Monitor },
              { id: 'timeline', label: 'Timeline', icon: Layers },
              { id: 'pipeline', label: 'Pipeline', icon: Cpu },
-             { id: 'memory', label: 'Memory', icon: Database }
+             { id: 'memory', label: 'Memory', icon: Database },
+             { id: 'concurrency', label: 'Locks', icon: Lock },
+             { id: 'jvm', label: 'JVM', icon: Hash }
            ].map(view => (
              <button
                key={view.id}
@@ -314,6 +318,28 @@ function App() {
                 className="h-full"
               >
                 <MemoryVisualizer />
+              </motion.div>
+            )}
+            {activeView === 'concurrency' && (
+              <motion.div 
+                key="concurrency"
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -20 }}
+                className="h-full"
+              >
+                <ConcurrencyVisualizer />
+              </motion.div>
+            )}
+            {activeView === 'jvm' && (
+              <motion.div 
+                key="jvm"
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 1.05 }}
+                className="h-full"
+              >
+                <JvmMappingVisualizer />
               </motion.div>
             )}
           </AnimatePresence>
